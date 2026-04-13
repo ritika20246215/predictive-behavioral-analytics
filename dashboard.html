@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AcadPredict | AI Engine Dashboard</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,800&display=swap" rel="stylesheet">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { 
+                        sans: ['"DM Sans"', 'sans-serif'] 
+                    },
+                    colors: {
+                        darkbg: '#050505',
+                        panelbg: '#111111',
+                        cardbg: '#1A1A1A',
+                        brand: '#FF4D00',
+                        brandHover: '#E64500',
+                        gold: '#D4AF37',
+                    },
+                    backgroundImage: {
+                        'grid-pattern': "linear-gradient(to right, rgba(255,255,255,0.02) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.02) 1px, transparent 1px)"
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #050505; color: #ffffff; overflow: hidden; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #050505; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+        
+        /* Initial state for elements before GSAP reveals them */
+        .reveal { opacity: 0; visibility: hidden; }
+
+        /* Fake Ambient Glow */
+        .ambient-glow {
+            position: fixed;
+            top: -20%;
+            right: -10%;
+            width: 60vw;
+            height: 60vw;
+            background: radial-gradient(circle, rgba(255,77,0,0.05) 0%, rgba(5,5,5,0) 60%);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        /* Input Autofill Override for Dark Mode */
+        input:-webkit-autofill,
+        input:-webkit-autofill:hover, 
+        input:-webkit-autofill:focus, 
+        input:-webkit-autofill:active{
+            -webkit-box-shadow: 0 0 0 30px #0a0a0a inset !important;
+            -webkit-text-fill-color: white !important;
+            transition: background-color 5000s ease-in-out 0s;
+        }
+    </style>
+</head>
+<body class="antialiased h-screen flex selection:bg-brand selection:text-white">
+
+    <div class="ambient-glow"></div>
+
+    <aside class="w-72 bg-panelbg border-r border-white/5 flex flex-col justify-between z-20 relative shadow-2xl">
+        <div>
+            <div class="h-20 px-6 flex items-center border-b border-white/5">
+                <a href="/" class="text-2xl font-bold tracking-tight flex items-center gap-2">
+                    <span class="text-brand text-lg">▶</span> AcadPredict
+                </a>
+            </div>
+            
+            <nav class="p-6 space-y-2">
+                <p class="text-[10px] font-bold text-gray-600 uppercase tracking-[0.2em] mb-4 pl-2">Engine Controls</p>
+                
+                <button data-target="dashboard" id="btn-dashboard" class="nav-btn active w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all bg-white/5 border border-white/10 text-white shadow-[0_0_15px_rgba(255,255,255,0.02)]">
+                    <svg class="w-5 h-5 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                    Dashboard
+                </button>
+                
+                <button data-target="predict" id="btn-predict" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-gray-500 hover:text-white hover:bg-white/5 border border-transparent transition-all">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                    Predict Student
+                </button>
+
+                <button data-target="retrain" id="btn-retrain" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-gray-500 hover:text-white hover:bg-white/5 border border-transparent transition-all">
+                    <div class="flex items-center gap-3">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                        Add & Retrain
+                    </div>
+                    <span class="flex h-2 w-2 rounded-full bg-gold"></span>
+                </button>
+            </nav>
+        </div>
+
+        <div class="p-6 border-t border-white/5">
+            <div class="bg-darkbg rounded-xl p-4 border border-white/5 space-y-3">
+                <div class="flex items-center gap-3 text-xs text-gray-400 font-medium">
+                    <span class="relative flex h-2 w-2">
+                      <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand opacity-75"></span>
+                      <span class="relative inline-flex rounded-full h-2 w-2 bg-brand"></span>
+                    </span>
+                    API Connected
+                </div>
+                <div class="flex items-center gap-3 text-xs text-gray-400 font-medium">
+                    <span class="h-2 w-2 rounded-full bg-brand"></span>
+                    ML Models Active
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <main class="flex-1 overflow-y-auto relative bg-darkbg z-10">
+        <div class="absolute inset-0 bg-grid-pattern opacity-50 pointer-events-none z-0"></div>
+        
+        <div class="relative z-10 p-8 lg:p-12 max-w-7xl mx-auto h-full" id="tab-container">
+            
+            <div id="tab-dashboard" class="tab-content absolute top-12 left-12 right-12">
+                <header class="mb-12 reveal">
+                    <h2 class="text-[10px] font-bold text-gray-500 uppercase tracking-[0.2em] mb-2">Overview</h2>
+                    <h1 class="text-4xl font-extrabold text-white tracking-tight">Student Performance Engine</h1>
+                    <p class="text-gray-400 mt-3 max-w-2xl text-base">Gradient Boosting & Random Forest models predicting academic outcomes and placement packages in real-time.</p>
+                </header>
+
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                    <div class="reveal bg-cardbg border border-white/5 p-6 rounded-2xl relative overflow-hidden group">
+                        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-brand to-transparent opacity-50"></div>
+                        <p class="text-[10px] text-gray-500 font-bold uppercase tracking-[0.1em] mb-3">Avg Predicted Exam</p>
+                        <p class="text-4xl font-bold text-white tracking-tight">76.2</p>
+                        <p class="text-xs text-gray-500 mt-2 font-medium">Cohort mean score</p>
+                    </div>
+                    <div class="reveal bg-cardbg border border-white/5 p-6 rounded-2xl relative overflow-hidden group">
+                        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-gold to-transparent opacity-50"></div>
+                        <p class="text-[10px] text-gray-500 font-bold uppercase tracking-[0.1em] mb-3">High Package (12+)</p>
+                        <p class="text-4xl font-bold text-gold tracking-tight">45</p>
+                        <p class="text-xs text-gray-500 mt-2 font-medium">Top performers</p>
+                    </div>
+                    <div class="reveal bg-cardbg border border-white/5 p-6 rounded-2xl relative overflow-hidden group">
+                        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-white/40 to-transparent opacity-50"></div>
+                        <p class="text-[10px] text-gray-500 font-bold uppercase tracking-[0.1em] mb-3">Avg Cohort CGPA</p>
+                        <p class="text-4xl font-bold text-white tracking-tight">7.84</p>
+                        <p class="text-xs text-gray-500 mt-2 font-medium">Out of 10.0</p>
+                    </div>
+                    <div class="reveal bg-cardbg border border-white/5 p-6 rounded-2xl relative overflow-hidden group">
+                        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-gray-500 to-transparent opacity-50"></div>
+                        <p class="text-[10px] text-gray-500 font-bold uppercase tracking-[0.1em] mb-3">Model R² Score</p>
+                        <p class="text-4xl font-bold text-gray-300 tracking-tight">0.809</p>
+                        <p class="text-xs text-gray-500 mt-2 font-medium">GBR exam prediction</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-20">
+                    <div class="reveal bg-cardbg border border-white/5 p-8 rounded-2xl shadow-2xl">
+                        <h3 class="text-lg font-bold text-white mb-1">Placement Distribution</h3>
+                        <p class="text-xs text-gray-500 mb-8 font-medium">Historical data overview</p>
+                        <div class="h-64 relative"><canvas id="chart-doughnut"></canvas></div>
+                    </div>
+                    <div class="reveal bg-cardbg border border-white/5 p-8 rounded-2xl shadow-2xl">
+                        <h3 class="text-lg font-bold text-white mb-1">Exam Score vs CGPA</h3>
+                        <p class="text-xs text-gray-500 mb-8 font-medium">Predicted vs actual scatter sample</p>
+                        <div class="h-64 relative"><canvas id="chart-scatter"></canvas></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-predict" class="tab-content absolute top-12 left-12 right-12 hidden opacity-0">
+                <header class="mb-12">
+                    <h2 class="text-[10px] font-bold text-gray-500 uppercase tracking-[0.2em] mb-2">AI Engine</h2>
+                    <h1 class="text-4xl font-extrabold text-white tracking-tight">Predict Future Performance</h1>
+                    <p class="text-gray-400 mt-3 max-w-2xl text-base">Enter student behavioral and academic metrics to run a live prediction against the trained models.</p>
+                </header>
+
+                <div class="bg-cardbg border border-white/5 rounded-2xl overflow-hidden shadow-2xl max-w-4xl">
+                    <div class="p-6 md:p-8 border-b border-white/5 bg-white/[0.01]">
+                        <h3 class="text-xl font-bold text-white">Student Profile Input</h3>
+                    </div>
+                    
+                    <div class="p-6 md:p-8 grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Current CGPA</label>
+                            <input id="in-cgpa" type="number" step="0.1" class="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-5 py-3.5 text-white text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition-colors" placeholder="e.g. 8.5">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Attendance %</label>
+                            <input id="in-att" type="number" class="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-5 py-3.5 text-white text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition-colors" placeholder="0-100">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Study Hrs/Wk</label>
+                            <input id="in-study" type="number" class="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-5 py-3.5 text-white text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition-colors" placeholder="e.g. 15">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">LMS Engagement Score</label>
+                            <input id="in-lms" type="number" class="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-5 py-3.5 text-white text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition-colors" placeholder="0-100">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Active Backlogs</label>
+                            <input id="in-backlogs" type="number" class="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-5 py-3.5 text-white text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition-colors" placeholder="0">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Internships Completed</label>
+                            <input id="in-interns" type="number" class="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-5 py-3.5 text-white text-sm focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand transition-colors" placeholder="0-3">
+                        </div>
+                    </div>
+
+                    <div class="p-6 md:p-8 border-t border-white/5 bg-[#0a0a0a] flex flex-col md:flex-row justify-between items-center gap-6">
+                        <div id="prediction-result" class="text-white hidden bg-cardbg px-6 py-4 rounded-xl border border-white/10 w-full md:w-auto flex-1 md:flex-none">
+                            <span class="text-[10px] text-brand uppercase tracking-widest font-bold block mb-2">AI Prediction Result:</span>
+                            <div class="flex items-center gap-8">
+                                <div>
+                                    <span class="text-xs text-gray-500 font-medium">Est. Exam:</span>
+                                    <strong id="res-exam" class="text-white text-2xl ml-2 font-medium tracking-tight">--</strong>
+                                </div>
+                                <div class="h-8 w-px bg-white/10"></div>
+                                <div>
+                                    <span class="text-xs text-gray-500 font-medium">Est. Package:</span>
+                                    <strong id="res-pkg" class="text-gold text-2xl ml-2 font-medium tracking-tight">--</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button id="btn-run-predict" class="w-full md:w-auto bg-brand hover:bg-brandHover text-white font-bold py-3.5 px-8 rounded-full transition-all shadow-[0_0_20px_rgba(255,77,0,0.2)] hover:shadow-[0_0_30px_rgba(255,77,0,0.4)] ml-auto flex justify-center items-center gap-2">
+                            <span>Run Prediction</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-retrain" class="tab-content absolute top-12 left-12 right-12 hidden opacity-0">
+                <header class="mb-12">
+                    <h2 class="text-[10px] font-bold text-gray-500 uppercase tracking-[0.2em] mb-2">Database & Model</h2>
+                    <h1 class="text-4xl font-extrabold text-white tracking-tight">Add Data & Retrain</h1>
+                    <p class="text-gray-400 mt-3 max-w-2xl text-base">Submit new ground-truth student data. This will update the system and trigger a live recompilation of the ML models.</p>
+                </header>
+                
+                <div class="bg-cardbg border border-white/5 rounded-2xl overflow-hidden shadow-2xl max-w-4xl pb-20 md:pb-0">
+                    <div class="p-6 md:p-8 border-b border-white/5 bg-white/[0.01]">
+                        <h3 class="text-xl font-bold text-white">Student Academic Profile</h3>
+                    </div>
+                    
+                    <div class="p-6 md:p-8 grid grid-cols-1 md:grid-cols-3 gap-8">
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Final CGPA</label>
+                            <input id="rt-cgpa" type="number" step="0.1" class="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold transition-colors" placeholder="e.g. 8.5">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Attendance %</label>
+                            <input id="rt-att" type="number" class="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold transition-colors" placeholder="0-100">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Study Hrs/Wk</label>
+                            <input id="rt-study" type="number" class="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold transition-colors" placeholder="e.g. 15">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">LMS Score</label>
+                            <input id="rt-lms" type="number" class="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold transition-colors" placeholder="0-100">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Backlogs</label>
+                            <input id="rt-backlogs" type="number" class="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold transition-colors" placeholder="0">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Internships</label>
+                            <input id="rt-interns" type="number" class="w-full bg-[#0a0a0a] border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold transition-colors" placeholder="0-3">
+                        </div>
+                    </div>
+
+                    <div class="p-6 md:p-8 border-t border-white/5 bg-[#0a0a0a] grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div>
+                            <label class="block text-[10px] font-bold text-gold uppercase tracking-widest mb-3">ACTUAL Exam Score</label>
+                            <input id="rt-actual-exam" type="number" class="w-full bg-cardbg border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold transition-colors" placeholder="0-100 (Ground Truth)">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gold uppercase tracking-widest mb-3">ACTUAL Placement Package</label>
+                            <select id="rt-actual-pkg" class="w-full bg-cardbg border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold transition-colors appearance-none">
+                                <option value="Below 3.5 LPA">Below 3.5 LPA</option>
+                                <option value="3.5-6 LPA">3.5-6 LPA</option>
+                                <option value="6-12 LPA">6-12 LPA</option>
+                                <option value="12+ LPA">12+ LPA</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="p-6 md:p-8 border-t border-white/5 bg-white/[0.01] flex flex-col md:flex-row justify-between items-center gap-6">
+                        <div id="retrain-msg" class="text-sm font-bold tracking-wide hidden"></div>
+                        
+                        <button id="btn-run-retrain" class="w-full md:w-auto bg-transparent border-2 border-gold text-gold hover:bg-gold hover:text-black font-bold py-3.5 px-8 rounded-full transition-all shadow-[0_0_15px_rgba(212,175,55,0.15)] hover:shadow-[0_0_25px_rgba(212,175,55,0.3)] ml-auto flex justify-center items-center gap-2">
+                            <span>Submit & Retrain Models</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // --- INITIAL ANIMATIONS ---
+        gsap.registerPlugin(ScrollTrigger);
+
+        // General Reveal
+        const revealElements = document.querySelectorAll('.reveal');
+        revealElements.forEach((el, index) => {
+            gsap.fromTo(el, 
+                { autoAlpha: 0, y: 30 }, 
+                { 
+                    autoAlpha: 1, 
+                    y: 0, 
+                    duration: 0.8, 
+                    ease: "power3.out",
+                    delay: index * 0.05 // Stagger effect on load
+                }
+            );
+        });
+
+        // --- TAB SWITCHING LOGIC (GSAP Crossfade) ---
+        const navBtns = document.querySelectorAll('.nav-btn');
+        let isAnimating = false;
+
+        navBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                if(isAnimating) return;
+                
+                const targetId = btn.getAttribute('data-target');
+                const targetTab = document.getElementById('tab-' + targetId);
+                const currentTab = document.querySelector('.tab-content:not(.hidden)');
+                
+                if(currentTab && currentTab.id === 'tab-' + targetId) return;
+
+                isAnimating = true;
+
+                // Update Button Styles
+                navBtns.forEach(b => {
+                    b.classList.remove('bg-white/5', 'border-white/10', 'text-white', 'active');
+                    b.classList.add('border-transparent', 'text-gray-500');
+                    
+                    // Specific SVG color reset
+                    const svg = b.querySelector('svg');
+                    if (svg) svg.classList.remove('text-brand');
+                });
+                
+                btn.classList.remove('border-transparent', 'text-gray-500');
+                btn.classList.add('bg-white/5', 'border-white/10', 'text-white', 'active');
+                const activeSvg = btn.querySelector('svg');
+                if (activeSvg && targetId === 'dashboard') activeSvg.classList.add('text-brand');
+
+                // Crossfade Animation
+                if (currentTab) {
+                    gsap.to(currentTab, {
+                        autoAlpha: 0,
+                        y: 10,
+                        duration: 0.25,
+                        ease: "power2.in",
+                        onComplete: () => {
+                            currentTab.classList.add('hidden');
+                            
+                            targetTab.classList.remove('hidden');
+                            gsap.fromTo(targetTab, 
+                                { autoAlpha: 0, y: 15 },
+                                {
+                                    autoAlpha: 1,
+                                    y: 0,
+                                    duration: 0.35,
+                                    ease: "power2.out",
+                                    onComplete: () => { isAnimating = false; }
+                                }
+                            );
+                        }
+                    });
+                }
+            });
+        });
+
+        // --- CHART.JS CONFIGURATION (Updated to Brand Theme) ---
+        Chart.defaults.color = '#9ca3af';
+        Chart.defaults.font.family = '"DM Sans", sans-serif';
+
+        new Chart(document.getElementById('chart-doughnut'), {
+            type: 'doughnut',
+            data: {
+                labels: ['12+ LPA', '6-12 LPA', '3.5-6 LPA', 'Below 3.5 LPA'],
+                datasets: [{
+                    data: [45, 210, 160, 85],
+                    backgroundColor: ['#D4AF37', '#FF4D00', '#4B5563', '#1F2937'],
+                    borderWidth: 0,
+                    hoverOffset: 4
+                }]
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false, 
+                cutout: '75%', 
+                plugins: { 
+                    legend: { position: 'right', labels: { color: '#9ca3af', font: { size: 12, family: '"DM Sans"' } } } 
+                } 
+            }
+        });
+
+        new Chart(document.getElementById('chart-scatter'), {
+            type: 'scatter',
+            data: {
+                datasets: [{
+                    label: 'Sample Cohort',
+                    data: [ {x: 8.5, y: 85}, {x: 7.2, y: 68}, {x: 5.8, y: 55}, {x: 9.1, y: 92}, {x: 6.5, y: 62}, {x: 7.8, y: 79}, {x: 8.1, y: 80}, {x: 6.9, y: 65}, {x: 8.8, y: 88} ],
+                    backgroundColor: '#FF4D00'
+                }]
+            },
+            options: {
+                responsive: true, 
+                maintainAspectRatio: false,
+                scales: {
+                    x: { grid: { color: 'rgba(255,255,255,0.05)' }, title: { display: true, text: 'CGPA', color: '#6b7280' } },
+                    y: { grid: { color: 'rgba(255,255,255,0.05)' }, title: { display: true, text: 'Exam Score', color: '#6b7280' } }
+                },
+                plugins: { legend: { display: false } }
+            }
+        });
+
+        // --- PREDICT FETCH LOGIC (Untouched IDs) ---
+        document.getElementById('btn-run-predict').addEventListener('click', async () => {
+            const btn = document.getElementById('btn-run-predict');
+            const resultDiv = document.getElementById('prediction-result');
+            
+            const payload = {
+                cgpa: parseFloat(document.getElementById('in-cgpa').value) || 0,
+                attendance: parseFloat(document.getElementById('in-att').value) || 0,
+                study_time: parseFloat(document.getElementById('in-study').value) || 0,
+                lms_engagement: parseFloat(document.getElementById('in-lms').value) || 0,
+                backlogs: parseInt(document.getElementById('in-backlogs').value) || 0,
+                internships: parseInt(document.getElementById('in-interns').value) || 0
+            };
+
+            btn.innerHTML = `<svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Processing...`;
+            btn.disabled = true;
+
+            try {
+                const response = await fetch('/api/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const data = await response.json();
+                document.getElementById('res-exam').innerText = data.predicted_exam_score;
+                document.getElementById('res-pkg').innerText = data.predicted_package;
+                
+                // GSAP reveal for result
+                resultDiv.classList.remove('hidden');
+                gsap.fromTo(resultDiv, { autoAlpha: 0, scale: 0.95 }, { autoAlpha: 1, scale: 1, duration: 0.3, ease: "back.out(1.5)" });
+                
+            } catch (error) {
+                alert("Error connecting to the AI Engine. Is the FastAPI server running?");
+            } finally {
+                btn.innerHTML = `<span>Run Prediction</span> <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>`;
+                btn.disabled = false;
+            }
+        });
+
+        // --- RETRAIN FETCH LOGIC (Untouched IDs) ---
+        document.getElementById('btn-run-retrain').addEventListener('click', async () => {
+            const btn = document.getElementById('btn-run-retrain');
+            const msgDiv = document.getElementById('retrain-msg');
+            
+            const payload = {
+                cgpa: parseFloat(document.getElementById('rt-cgpa').value) || 0,
+                attendance: parseFloat(document.getElementById('rt-att').value) || 0,
+                study_time: parseFloat(document.getElementById('rt-study').value) || 0,
+                lms_engagement: parseFloat(document.getElementById('rt-lms').value) || 0,
+                backlogs: parseInt(document.getElementById('rt-backlogs').value) || 0,
+                internships: parseInt(document.getElementById('rt-interns').value) || 0,
+                actual_exam: parseFloat(document.getElementById('rt-actual-exam').value) || 0,
+                actual_pkg: document.getElementById('rt-actual-pkg').value
+            };
+
+            btn.innerHTML = `<svg class="animate-spin h-4 w-4 text-gold inline" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Recompiling...`;
+            btn.classList.add('text-gold');
+            btn.disabled = true;
+            msgDiv.classList.add('hidden');
+
+            try {
+                const response = await fetch('/api/retrain', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    msgDiv.innerHTML = `<span class="text-brand">▶ ${data.message}</span>`;
+                } else {
+                    msgDiv.innerHTML = `<span class="text-red-500">❌ Error: ${data.detail}</span>`;
+                }
+                msgDiv.classList.remove('hidden');
+                gsap.fromTo(msgDiv, { autoAlpha: 0, x: -10 }, { autoAlpha: 1, x: 0, duration: 0.3 });
+                
+            } catch (error) {
+                msgDiv.innerHTML = `<span class="text-red-500">❌ Failed to connect to server.</span>`;
+                msgDiv.classList.remove('hidden');
+            } finally {
+                btn.innerHTML = `<span>Submit & Retrain Models</span> <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>`;
+                btn.classList.remove('text-gold');
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
