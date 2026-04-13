@@ -1,0 +1,7 @@
+[theme]
+base="dark"
+primaryColor="#F9D423" # Neon yellow
+backgroundColor="#12141A" # Very dark blue grey
+secondaryBackgroundColor="#1C1F26"
+textColor="#E0E6ED"
+font="sans serif"
